@@ -1,78 +1,76 @@
-"use client";
-import React from "react";
-import useEmblaCarousel from "embla-carousel-react";
-import Autoplay from "embla-carousel-autoplay"; // 1. Import Autoplay
-import { Button } from "@heroui/react";
-import Link from "next/link";
+// src/app/page.js
+import Banner from "@/components/Banner";
 
-const slides = [
-  {
-    title: "Upgrade Your Skills Today 🚀",
-    description: "Learn from industry experts and master in-demand skills in Web Development and Design.",
-    bg: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?q=80&w=2071",
-    btnText: "Explore Courses",
-    link: "/courses",
-  },
-  {
-    title: "Master Digital Marketing 📈",
-    description: "Build powerful brands and drive growth with our comprehensive marketing bootcamps.",
-    bg: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=2015",
-    btnText: "Start Learning",
-    link: "/marketing",
-  },
-  {
-    title: "Unlock Your Creativity ✍️",
-    description: "Explore our new courses in Creative Writing and Digital Storytelling for all levels.",
-    bg: "https://images.unsplash.com/photo-1455390582262-044cdead277a?q=80&w=1973",
-    btnText: "View Creative Arts",
-    link: "/creative",
-  },
-];
+import LearningTips from "@/components/LearningTips"; 
 
-const SlidingBanner = () => {
-  // 2. Initialize the Autoplay plugin (delay is in milliseconds)
-  const [emblaRef] = useEmblaCarousel({ loop: true }, [
-    Autoplay({ delay: 3000, stopOnInteraction: false })
-  ]);
+
+/**
+ * Fetches course data from the internal API.
+ * Uses 'revalidate' to cache data for an hour to improve performance.
+ */
+async function getPopularCourses() {
+  try {
+    // Note: Ensure your local server is running on port 3000
+    const res = await fetch("http://localhost:3000/api/courses", { 
+      next: { revalidate: 3600 } 
+    });
+
+    if (!res.ok) {
+      console.error("Failed to fetch courses");
+      return [];
+    }
+
+    const data = await res.json();
+    
+    // Returns the top 3 courses based on rating
+    return data.sort((a, b) => b.rating - a.rating).slice(0, 3);
+  } catch (error) {
+    console.error("Error fetching courses:", error);
+    return [];
+  }
+}
+
+export default async function Home() {
+  const popularCourses = await getPopularCourses();
 
   return (
-    <div className="overflow-hidden rounded-lg shadow-2xl cursor-grab active:cursor-grabbing" ref={emblaRef}>
-      <div className="flex">
-        {slides.map((slide, index) => (
-          <div key={index} className="flex-[0_0_100%] min-w-0 relative">
-            <div 
-              className="h-[60vh] w-full bg-cover bg-no-repeat bg-center flex items-center"
-              style={{ backgroundImage: `url('${slide.bg}')` }}
-            >
-              <div className="w-full h-full bg-slate-900/60 flex items-center">
-                <div className="max-w-7xl mx-auto px-6 text-white w-full">
-                  <h1 className="text-4xl md:text-6xl font-bold mb-4 max-w-2xl leading-tight">
-                    {slide.title}
-                  </h1>
-                  <p className="text-lg md:text-xl mb-6 max-w-xl text-slate-100">
-                    {slide.description}
-                  </p>
+    <div className="flex flex-col gap-16 pb-20">
+      {/* 🎥 Hero Section: Large Banner/Slider */}
+      <section>
+        <Banner />
+      </section>
 
-                  <div className="flex gap-4">
-                    <Link href={slide.link}>
-                      <Button size="lg" className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold">
-                        {slide.btnText}
-                      </Button>
-                    </Link>
-                    <Link href="/pricing">
-                      <Button size="lg" variant="bordered" className="text-white border-white hover:bg-white/10">
-                        View Pricing
-                      </Button>
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            </div>
+      {/* 🔥 Popular Courses Section: Highlighting Top 3 Rated Items */}
+      <section className="max-w-7xl mx-auto px-6 w-full">
+        <div className="text-center mb-12">
+          <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 mb-4">
+            Most Popular Courses 🚀
+          </h2>
+          <p className="text-gray-600 max-w-2xl mx-auto text-lg">
+            Join thousands of students learning the most in-demand skills from industry experts.
+          </p>
+        </div>
+
+        {popularCourses.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {popularCourses.map((course) => (
+              <CourseCard key={course.id} course={course} />
+            ))}
           </div>
-        ))}
-      </div>
+        ) : (
+          <div className="text-center py-10 bg-gray-50 rounded-2xl border-2 border-dashed">
+            <p className="text-gray-500">Currently updating our course list. Check back soon!</p>
+          </div>
+        )}
+      </section>
+
+      {/* 📌 Learning Tips Section: Educational value-add */}
+      <section>
+        <LearningTips />
+      </section>
+
+      {/* 🏆 Top Instructors Section: Building trust with experts */}
+     
     </div>
   );
-};
-
-export default SlidingBanner;
+}
